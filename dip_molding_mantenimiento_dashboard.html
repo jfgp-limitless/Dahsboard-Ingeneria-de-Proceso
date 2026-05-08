@@ -1,0 +1,551 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dip Molding — Mantenimiento Preventivo</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --bg2: #141720;
+    --bg3: #1c2030;
+    --bg4: #222840;
+    --border: rgba(80,120,200,0.18);
+    --border2: rgba(80,120,200,0.32);
+    --accent: #3b82f6;
+    --accent2: #60a5fa;
+    --green: #22c55e;
+    --red: #ef4444;
+    --amber: #f59e0b;
+    --pink: #ec4899;
+    --text: #e2e8f0;
+    --text2: #94a3b8;
+    --text3: #64748b;
+    --mono: 'Share Tech Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -20%, rgba(59,130,246,0.08) 0%, transparent 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(59,130,246,0.04) 39px, rgba(59,130,246,0.04) 40px),
+      repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(59,130,246,0.04) 39px, rgba(59,130,246,0.04) 40px);
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 32px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(13,15,20,0.9);
+    backdrop-filter: blur(12px);
+    position: sticky; top: 0; z-index: 10;
+  }
+
+  .topbar-left { display: flex; align-items: center; gap: 14px; }
+
+  .logo-mark {
+    width: 36px; height: 36px; border-radius: 8px;
+    background: linear-gradient(135deg, #1d4ed8 0%, #3b82f6 100%);
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--mono); font-size: 13px; color: #fff; font-weight: 600;
+  }
+
+  .topbar h1 { font-size: 15px; font-weight: 500; letter-spacing: 0.01em; }
+  .topbar h1 span { color: var(--text2); font-weight: 300; margin-left: 6px; }
+
+  .status-pill {
+    display: flex; align-items: center; gap: 6px;
+    font-family: var(--mono); font-size: 11px; color: var(--green);
+    background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.2);
+    padding: 4px 12px; border-radius: 100px;
+  }
+  .pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(1.3)} }
+
+  .topbar-right { display: flex; align-items: center; gap: 16px; }
+  .timestamp { font-family: var(--mono); font-size: 12px; color: var(--text3); }
+
+  main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+
+  .section-title {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em;
+    color: var(--text3); text-transform: uppercase; margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+  /* KPI CARDS */
+  .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; margin-bottom: 28px; }
+
+  .kpi {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px 18px;
+    position: relative; overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .kpi:hover { border-color: var(--border2); }
+  .kpi::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: var(--kpi-color, var(--accent));
+  }
+  .kpi-label { font-size: 10px; letter-spacing: 0.08em; color: var(--text3); text-transform: uppercase; margin-bottom: 10px; }
+  .kpi-value { font-family: var(--mono); font-size: 26px; color: var(--kpi-color, var(--text)); line-height: 1; }
+  .kpi-unit { font-size: 11px; color: var(--text3); margin-top: 5px; }
+  .kpi-delta { font-size: 11px; margin-top: 6px; }
+  .delta-up { color: var(--red); }
+  .delta-ok { color: var(--green); }
+
+  /* CHART GRID */
+  .chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .chart-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px 22px;
+  }
+  .card-header {
+    display: flex; align-items: baseline; justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .card-title { font-size: 13px; font-weight: 500; color: var(--text2); }
+  .card-tag {
+    font-family: var(--mono); font-size: 10px; padding: 3px 8px;
+    border-radius: 4px; letter-spacing: 0.06em;
+  }
+  .tag-blue { background: rgba(59,130,246,0.12); color: var(--accent2); }
+  .tag-red { background: rgba(239,68,68,0.12); color: #fca5a5; }
+  .tag-green { background: rgba(34,197,94,0.12); color: #86efac; }
+  .tag-amber { background: rgba(245,158,11,0.12); color: #fcd34d; }
+
+  canvas { display: block; }
+
+  /* LEGEND */
+  .legend { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 12px; }
+  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--text3); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 2px; }
+  .legend-line { width: 16px; height: 2px; border-radius: 1px; }
+  .legend-dash { width: 16px; height: 0; border-top: 2px dashed; }
+
+  /* ALERTS TABLE */
+  .alerts-table { width: 100%; border-collapse: collapse; }
+  .alerts-table th {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+    color: var(--text3); text-align: left; padding: 6px 10px 10px;
+    border-bottom: 1px solid var(--border); font-weight: 400;
+  }
+  .alerts-table td {
+    font-size: 12px; padding: 10px 10px;
+    border-bottom: 1px solid rgba(80,120,200,0.08); color: var(--text2);
+  }
+  .alerts-table tr:last-child td { border-bottom: none; }
+  .alerts-table tr:hover td { background: rgba(59,130,246,0.04); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-family: var(--mono); font-size: 10px; padding: 3px 9px;
+    border-radius: 4px; letter-spacing: 0.04em;
+  }
+  .badge-critical { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.25); }
+  .badge-warning { background: rgba(245,158,11,0.15); color: #fcd34d; border: 1px solid rgba(245,158,11,0.25); }
+  .badge-normal { background: rgba(34,197,94,0.12); color: #86efac; border: 1px solid rgba(34,197,94,0.2); }
+
+  /* GAUGE */
+  .gauge-wrap { display: flex; flex-direction: column; align-items: center; }
+  .gauge-val { font-family: var(--mono); font-size: 32px; margin-top: -10px; }
+  .gauge-label { font-size: 11px; color: var(--text3); margin-top: 4px; }
+
+  /* PROCESS TIMELINE */
+  .timeline { display: flex; flex-direction: column; gap: 0; }
+  .tl-row {
+    display: flex; align-items: stretch; gap: 0;
+    font-size: 12px;
+  }
+  .tl-time {
+    font-family: var(--mono); font-size: 11px; color: var(--text3);
+    width: 46px; flex-shrink: 0; padding: 10px 0; text-align: right; padding-right: 14px;
+  }
+  .tl-line-wrap { display: flex; flex-direction: column; align-items: center; width: 20px; flex-shrink: 0; }
+  .tl-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; margin-top: 12px; }
+  .tl-vert { flex: 1; width: 1px; background: var(--border); }
+  .tl-content { padding: 8px 0 8px 12px; flex: 1; }
+  .tl-vars { display: flex; gap: 10px; margin-top: 4px; flex-wrap: wrap; }
+  .tl-var { font-family: var(--mono); font-size: 10px; color: var(--text3); background: var(--bg3); padding: 2px 7px; border-radius: 3px; }
+
+  .footer {
+    text-align: center; padding: 24px; color: var(--text3);
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.1em;
+    border-top: 1px solid var(--border); margin-top: 8px;
+  }
+
+  @media (max-width: 900px) {
+    .kpi-grid { grid-template-columns: repeat(3,1fr); }
+    .chart-grid, .chart-grid-3 { grid-template-columns: 1fr; }
+    main { padding: 20px 16px; }
+    .topbar { padding: 14px 16px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="logo-mark">DM</div>
+    <h1>Dip Molding Analytics <span>/ Línea Latex L1</span></h1>
+  </div>
+  <div class="topbar-right">
+    <div class="status-pill"><div class="pulse"></div> SISTEMA ACTIVO</div>
+    <div class="timestamp">Turno 10:00 – 10:05</div>
+  </div>
+</div>
+
+<main>
+
+  <!-- KPIs -->
+  <div class="section-title">Indicadores clave del proceso</div>
+  <div class="kpi-grid">
+    <div class="kpi" style="--kpi-color:#3b82f6">
+      <div class="kpi-label">Temp. Tanque Prom.</div>
+      <div class="kpi-value">179</div>
+      <div class="kpi-unit">°C promedio</div>
+      <div class="kpi-delta delta-up">▲ Pico 183°C en 10:03</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#22c55e">
+      <div class="kpi-label">Tiempo Ciclo Prom.</div>
+      <div class="kpi-value">23.7</div>
+      <div class="kpi-unit">segundos / ciclo</div>
+      <div class="kpi-delta delta-up">▲ Máx. 24.5s en 10:03</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#ec4899">
+      <div class="kpi-label">Corriente Motor</div>
+      <div class="kpi-value">3.2</div>
+      <div class="kpi-unit">Amperes promedio</div>
+      <div class="kpi-delta delta-up">▲ Pico 3.7A en 10:03</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#f59e0b">
+      <div class="kpi-label">Vibración Máx.</div>
+      <div class="kpi-value">0.25</div>
+      <div class="kpi-unit">mm/s pico</div>
+      <div class="kpi-delta delta-up">▲ Nivel de alerta</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#22c55e">
+      <div class="kpi-label">Piezas OK Total</div>
+      <div class="kpi-value">91</div>
+      <div class="kpi-unit">unidades / turno</div>
+      <div class="kpi-delta delta-ok">✓ Dentro de meta</div>
+    </div>
+    <div class="kpi" style="--kpi-color:#ef4444">
+      <div class="kpi-label">Alarmas Activas</div>
+      <div class="kpi-value">2</div>
+      <div class="kpi-unit">eventos registrados</div>
+      <div class="kpi-delta delta-up">▲ 10:02 y 10:03</div>
+    </div>
+  </div>
+
+  <!-- TEMP + ALARMAS -->
+  <div class="chart-grid">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Temperatura del tanque de latex</div>
+        <span class="card-tag tag-red">CRÍTICO: &gt;180°C</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:#3b82f6"></div> Temperatura real</div>
+        <div class="legend-item"><div class="legend-dash" style="border-color:#ef4444"></div> Límite operativo (180°C)</div>
+      </div>
+      <div style="position:relative;height:220px">
+        <canvas id="cTemp" role="img" aria-label="Temperatura del tanque de latex por minuto"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Registro de alarmas</div>
+        <span class="card-tag tag-red">2 eventos</span>
+      </div>
+      <div style="position:relative;height:130px;margin-bottom:16px">
+        <canvas id="cAlarmas" role="img" aria-label="Alarmas por minuto"></canvas>
+      </div>
+      <div style="height:1px;background:var(--border);margin-bottom:14px"></div>
+      <div style="display:flex;flex-direction:column;gap:8px">
+        <div style="display:flex;align-items:flex-start;gap:10px">
+          <span class="badge badge-warning">10:02</span>
+          <span style="font-size:11px;color:var(--text2);line-height:1.5">Temp. 181°C + vibración 0.18 mm/s. Inicio degradación.</span>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px">
+          <span class="badge badge-critical">10:03</span>
+          <span style="font-size:11px;color:var(--text2);line-height:1.5">Temp. 183°C + vibración 0.25 + corriente 3.7A. Pico crítico multivariable.</span>
+        </div>
+        <div style="display:flex;align-items:flex-start;gap:10px">
+          <span class="badge badge-normal">10:04</span>
+          <span style="font-size:11px;color:var(--text2);line-height:1.5">Proceso estabilizado — parámetros vuelven a rango normal.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VIBRACIÓN + CORRIENTE + PIEZAS -->
+  <div class="chart-grid-3">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Vibración del sistema</div>
+        <span class="card-tag tag-amber">mm/s</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:#f59e0b"></div> Vibración</div>
+        <div class="legend-item"><div class="legend-dash" style="border-color:#ef4444;opacity:.7"></div> Umbral 0.20</div>
+      </div>
+      <div style="position:relative;height:170px">
+        <canvas id="cVib" role="img" aria-label="Vibración por minuto"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Corriente del motor</div>
+        <span class="card-tag tag-blue">Amperes</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:#ec4899"></div> Corriente</div>
+        <div class="legend-item"><div class="legend-dash" style="border-color:#f59e0b;opacity:.7"></div> Umbral 3.5A</div>
+      </div>
+      <div style="position:relative;height:170px">
+        <canvas id="cCorriente" role="img" aria-label="Corriente del motor por minuto"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Piezas OK por ciclo</div>
+        <span class="card-tag tag-green">unidades</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:#22c55e"></div> Piezas conformes</div>
+      </div>
+      <div style="position:relative;height:170px">
+        <canvas id="cPiezas" role="img" aria-label="Piezas OK por minuto"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- CICLO + TIMELINE -->
+  <div class="chart-grid">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Tiempo de ciclo vs temperatura</div>
+        <span class="card-tag tag-blue">correlación</span>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-line" style="background:#3b82f6"></div> Temperatura (°C)</div>
+        <div class="legend-item"><div class="legend-line" style="background:#a78bfa"></div> Tiempo ciclo (s)</div>
+      </div>
+      <div style="position:relative;height:200px">
+        <canvas id="cCorr" role="img" aria-label="Correlación temperatura y tiempo de ciclo"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Línea de tiempo del proceso</div>
+        <span class="card-tag tag-blue">minuto a minuto</span>
+      </div>
+      <div class="timeline" id="timeline"></div>
+    </div>
+  </div>
+
+  <!-- TABLA RESUMEN -->
+  <div class="card" style="margin-bottom:8px">
+    <div class="card-header">
+      <div class="card-title">Tabla de datos — registro completo del turno</div>
+      <span class="card-tag tag-blue">6 registros</span>
+    </div>
+    <table class="alerts-table">
+      <thead>
+        <tr>
+          <th>HORA</th>
+          <th>TEMP (°C)</th>
+          <th>T.CICLO (s)</th>
+          <th>CORRIENTE (A)</th>
+          <th>VIBRACIÓN (mm/s)</th>
+          <th>PIEZAS OK</th>
+          <th>ESTADO</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+</main>
+
+<div class="footer">DIP MOLDING L1 · MANTENIMIENTO PREVENTIVO · LATEX PROCESS MONITORING · v1.0</div>
+
+<script>
+const data = [
+  { hora:'10:00', temp:178, ciclo:23.4, corr:3.1, vib:0.12, ok:15, alarm:0 },
+  { hora:'10:01', temp:179, ciclo:23.6, corr:3.0, vib:0.11, ok:16, alarm:0 },
+  { hora:'10:02', temp:181, ciclo:24.1, corr:3.4, vib:0.18, ok:14, alarm:1 },
+  { hora:'10:03', temp:183, ciclo:24.5, corr:3.7, vib:0.25, ok:13, alarm:1 },
+  { hora:'10:04', temp:178, ciclo:23.5, corr:3.0, vib:0.10, ok:16, alarm:0 },
+  { hora:'10:05', temp:177, ciclo:23.3, corr:2.9, vib:0.09, ok:17, alarm:0 },
+];
+const labels = data.map(d=>d.hora);
+
+const gridC = 'rgba(80,120,200,0.1)';
+const tickC = '#64748b';
+const baseOpts = (yLabel, yMin, yMax) => ({
+  responsive:true, maintainAspectRatio:false,
+  plugins:{ legend:{display:false}, tooltip:{
+    backgroundColor:'#1c2030', borderColor:'rgba(80,120,200,0.3)', borderWidth:1,
+    titleColor:'#94a3b8', bodyColor:'#e2e8f0', padding:10
+  }},
+  scales:{
+    x:{ ticks:{color:tickC,font:{size:10,family:"'Share Tech Mono',monospace"}}, grid:{color:gridC}, border:{display:false} },
+    y:{ min:yMin, max:yMax, ticks:{color:tickC,font:{size:10,family:"'Share Tech Mono',monospace"}}, grid:{color:gridC}, border:{display:false},
+        title:{display:true,text:yLabel,color:tickC,font:{size:10}} }
+  }
+});
+
+// Temp
+new Chart(document.getElementById('cTemp'),{
+  type:'line',
+  data:{ labels, datasets:[
+    { data:data.map(d=>d.temp), borderColor:'#3b82f6', backgroundColor:'rgba(59,130,246,0.07)',
+      fill:true, tension:0.4, pointRadius:5, pointBackgroundColor:data.map(d=>d.alarm?'#ef4444':'#3b82f6'),
+      pointBorderColor:'#0d0f14', pointBorderWidth:2, borderWidth:2 },
+    { data:Array(6).fill(180), borderColor:'#ef4444', borderDash:[6,4], borderWidth:1.5, pointRadius:0, fill:false }
+  ]},
+  options:{...baseOpts('°C',174,186)}
+});
+
+// Alarmas
+new Chart(document.getElementById('cAlarmas'),{
+  type:'bar',
+  data:{ labels, datasets:[{
+    data:data.map(d=>d.alarm),
+    backgroundColor:data.map(d=>d.alarm?'rgba(239,68,68,0.6)':'rgba(34,197,94,0.3)'),
+    borderColor:data.map(d=>d.alarm?'#ef4444':'#22c55e'),
+    borderWidth:1.5, borderRadius:4
+  }]},
+  options:{...baseOpts('',0,1.5), scales:{...baseOpts('',0,1.5).scales, y:{...baseOpts('',0,1.5).scales.y, ticks:{...baseOpts('',0,1.5).scales.y.ticks, stepSize:1}}}}
+});
+
+// Vibración
+new Chart(document.getElementById('cVib'),{
+  type:'line',
+  data:{ labels, datasets:[
+    { data:data.map(d=>d.vib), borderColor:'#f59e0b', backgroundColor:'rgba(245,158,11,0.07)',
+      fill:true, tension:0.4, pointRadius:4,
+      pointBackgroundColor:data.map(d=>d.vib>=0.20?'#ef4444':'#f59e0b'),
+      pointBorderColor:'#0d0f14', pointBorderWidth:2, borderWidth:2 },
+    { data:Array(6).fill(0.20), borderColor:'rgba(239,68,68,0.5)', borderDash:[5,3], borderWidth:1.5, pointRadius:0, fill:false }
+  ]},
+  options:{...baseOpts('mm/s',0.05,0.30)}
+});
+
+// Corriente
+new Chart(document.getElementById('cCorriente'),{
+  type:'line',
+  data:{ labels, datasets:[
+    { data:data.map(d=>d.corr), borderColor:'#ec4899', backgroundColor:'rgba(236,72,153,0.07)',
+      fill:true, tension:0.4, pointRadius:4,
+      pointBackgroundColor:data.map(d=>d.corr>=3.5?'#ef4444':'#ec4899'),
+      pointBorderColor:'#0d0f14', pointBorderWidth:2, borderWidth:2 },
+    { data:Array(6).fill(3.5), borderColor:'rgba(245,158,11,0.5)', borderDash:[5,3], borderWidth:1.5, pointRadius:0, fill:false }
+  ]},
+  options:{...baseOpts('A',2.5,4.0)}
+});
+
+// Piezas
+new Chart(document.getElementById('cPiezas'),{
+  type:'bar',
+  data:{ labels, datasets:[{
+    data:data.map(d=>d.ok),
+    backgroundColor:data.map(d=>d.ok>=15?'rgba(34,197,94,0.5)':'rgba(239,68,68,0.5)'),
+    borderColor:data.map(d=>d.ok>=15?'#22c55e':'#ef4444'),
+    borderWidth:1.5, borderRadius:4
+  }]},
+  options:{...baseOpts('u',10,20)}
+});
+
+// Correlación temp vs ciclo
+new Chart(document.getElementById('cCorr'),{
+  type:'line',
+  data:{ labels, datasets:[
+    { label:'Temp', data:data.map(d=>d.temp), borderColor:'#3b82f6', tension:0.4, pointRadius:3,
+      pointBackgroundColor:'#3b82f6', borderWidth:2, fill:false, yAxisID:'y' },
+    { label:'Ciclo', data:data.map(d=>d.ciclo), borderColor:'#a78bfa', tension:0.4, pointRadius:3,
+      pointBackgroundColor:'#a78bfa', borderWidth:2, fill:false, yAxisID:'y2', borderDash:[4,2] }
+  ]},
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false}, tooltip:{backgroundColor:'#1c2030',borderColor:'rgba(80,120,200,0.3)',borderWidth:1,titleColor:'#94a3b8',bodyColor:'#e2e8f0',padding:10} },
+    scales:{
+      x:{ ticks:{color:tickC,font:{size:10,family:"'Share Tech Mono',monospace"}}, grid:{color:gridC}, border:{display:false} },
+      y:{ position:'left', min:174, max:186, ticks:{color:'#3b82f6',font:{size:10}}, grid:{color:gridC}, border:{display:false}, title:{display:true,text:'°C',color:'#3b82f6',font:{size:10}} },
+      y2:{ position:'right', min:22.5, max:25.5, ticks:{color:'#a78bfa',font:{size:10}}, grid:{drawOnChartArea:false}, border:{display:false}, title:{display:true,text:'s',color:'#a78bfa',font:{size:10}} }
+    }
+  }
+});
+
+// Timeline
+const tl = document.getElementById('timeline');
+const dotColors = ['#22c55e','#22c55e','#f59e0b','#ef4444','#22c55e','#22c55e'];
+const statusLabels = ['Normal','Normal','Alerta','Crítico','Recuperación','Estable'];
+data.forEach((d,i)=>{
+  const isLast = i===data.length-1;
+  tl.innerHTML += `
+    <div class="tl-row">
+      <div class="tl-time">${d.hora}</div>
+      <div class="tl-line-wrap">
+        <div class="tl-dot" style="background:${dotColors[i]};box-shadow:0 0 6px ${dotColors[i]}66"></div>
+        ${!isLast?'<div class="tl-vert"></div>':''}
+      </div>
+      <div class="tl-content">
+        <div style="font-size:12px;color:var(--text);margin-bottom:4px">${statusLabels[i]}</div>
+        <div class="tl-vars">
+          <span class="tl-var">${d.temp}°C</span>
+          <span class="tl-var">${d.ciclo}s</span>
+          <span class="tl-var">${d.corr}A</span>
+          <span class="tl-var">${d.vib}mm/s</span>
+          <span class="tl-var">${d.ok} pzs</span>
+        </div>
+      </div>
+    </div>`;
+});
+
+// Tabla
+const tb = document.getElementById('tableBody');
+data.forEach(d=>{
+  const isAlarm = d.alarm===1;
+  const isCrit = d.temp>182||d.vib>=0.20||d.corr>=3.5;
+  const badge = isCrit
+    ? '<span class="badge badge-critical">CRÍTICO</span>'
+    : isAlarm
+    ? '<span class="badge badge-warning">ALERTA</span>'
+    : '<span class="badge badge-normal">NORMAL</span>';
+  tb.innerHTML+=`<tr>
+    <td style="font-family:var(--mono);color:var(--accent2)">${d.hora}</td>
+    <td style="color:${d.temp>180?'#fca5a5':'var(--text2)'};font-family:var(--mono)">${d.temp}</td>
+    <td style="font-family:var(--mono)">${d.ciclo}</td>
+    <td style="color:${d.corr>=3.5?'#fcd34d':'var(--text2)'};font-family:var(--mono)">${d.corr}</td>
+    <td style="color:${d.vib>=0.20?'#fca5a5':'var(--text2)'};font-family:var(--mono)">${d.vib}</td>
+    <td style="font-family:var(--mono)">${d.ok}</td>
+    <td>${badge}</td>
+  </tr>`;
+});
+</script>
+</body>
+</html>
